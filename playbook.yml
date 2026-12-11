@@ -1,18 +1,38 @@
----
-- name: Install and run Nginx
+- name: Настраиваемый сайт на Nginx
   hosts: webservers
   become: true
 
+  vars:
+    app_name: "Renamed Site"
+    root_dir: "/var/www/ansible-site"
+    nginx_port: 9090
+
   tasks:
-    - name: Install Nginx
-      ansible.builtin.apt:
+    - name: Устанавливаем Nginx
+      apt:
         name: nginx
         state: present
         update_cache: true
-        cache_valid_time: 3600
 
-    - name: Ensure Nginx is running and enabled
-      ansible.builtin.service:
+    - name: Создаём каталог сайта
+      file:
+        path: "{{ root_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Формируем HTML-страницу
+      template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        mode: "0644"
+
+    - name: Формируем конфигурацию Nginx
+      template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        mode: "0644"
+
+    - name: Перечитываем конфигурацию Nginx
+      service:
         name: nginx
-        state: started
-        enabled: true
+        state: reloaded
